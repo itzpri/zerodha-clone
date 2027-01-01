@@ -16,12 +16,12 @@ const authRoute = require("./Routes/AuthRoute");
 
 
 const PORT = process.env.PORT || 3002;
-const uri = process.env.MONGO_URL;
+const uri = process.env.MONGODB_URI || process.env.MONGO_URL;
 
 const app = express();
 app.use(
     cors({
-        origin: ["http://localhost:3000", "http://localhost:3001"],
+        origin: (process.env.DEMO_ALLOWED_ORIGINS || "http://localhost:3000,http://localhost:3001").split(",").map(s=>s.trim()),
         credentials: true,
         methods: ["GET", "POST", "PUT", "DELETE"],
         allowedHeaders: ["Content-Type", "Authorization"]
@@ -51,8 +51,8 @@ app.get('/allHoldings', userVerification, async (req, res) => {
   }
 });
 
-app.get('/allPositions', async(req , res) => {
-  let allPositions = await PositionsModel.find({});
+app.get('/allPositions', userVerification, async(req , res) => {
+  let allPositions = await PositionsModel.find({userId:req.userId});
   res.json(allPositions);
 });
 
@@ -60,6 +60,12 @@ app.post("/newOrder",userVerification,async(req , res) => {
   try {
     const { name, qty, price, mode } = req.body;
     const userId = req.userId;
+    if (typeof name !== 'string' || !/^[A-Z0-9&.-]{1,24}$/.test(name) ||
+        !Number.isSafeInteger(qty) || qty < 1 || qty > 10000 ||
+        typeof price !== 'number' || !Number.isFinite(price) || price <= 0 || price > 1000000 ||
+        !['BUY','SELL'].includes(mode)) {
+      return res.status(400).json({success:false,message:"Invalid simulated order"});
+    }
 
     // 1. Existing holding find karo
     const existingHolding = await HoldingsModel.findOne({
@@ -163,7 +169,7 @@ if (mode === "SELL") {
 });
 
 
-app.listen(PORT, async () => {
+if(require.main === module) app.listen(PORT, async () => {
    console.log("app started");
    try {
         await mongoose.connect(uri);
@@ -172,3 +178,4 @@ app.listen(PORT, async () => {
         console.log("Connection Error:", err);
     }
 })
+module.exports = app;

@@ -1,21 +1,29 @@
-import React from 'react';
-import ReactDOM from 'react-dom/client';
-import {BrowserRouter,Routes,Route} from "react-router-dom";
+import React,{useState,useEffect} from 'react';
+import {createRoot} from 'react-dom/client';
 import './index.css';
-import Home from "./components/Home";
-import { GeneralContextProvider } from "./components/GeneralContext";
-
-const root = ReactDOM.createRoot(document.getElementById('root'));
-root.render(
-  <React.StrictMode>
-    <BrowserRouter>
-      <GeneralContextProvider>
-        <Routes>
-          <Route path="/*" element={<Home />} />
-        </Routes>
-      </GeneralContextProvider>
-    </BrowserRouter>
-  </React.StrictMode>
-);
-
-
+const key='paper-portfolio-pending-v2';
+const money=x=>Number(x).toLocaleString('en-IN',{style:'currency',currency:'INR'});
+const loadPending=()=>{try{return JSON.parse(sessionStorage.getItem(key))||null}catch{return null}};
+async function api(input){const r=await fetch('/api/portfolio',{...(input?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(input)}:{}),credentials:'same-origin',cache:'no-store'});let data;try{data=await r.json()}catch{throw Object.assign(new Error('Database connection unavailable. No change confirmed.'),{status:503})}if(!r.ok)throw Object.assign(new Error(data.error||'Request failed'),{status:r.status});return data.state}
+function App(){
+ const [state,setState]=useState(null),[loading,setLoading]=useState(true),[symbol,setSymbol]=useState('ALPHA'),[qty,setQty]=useState('1'),[view,setView]=useState('Holdings'),[notice,setNotice]=useState(''),[pending,setPending]=useState(loadPending),[busy,setBusy]=useState(false);
+ useEffect(()=>{api().then(setState).catch(e=>setNotice(e.message)).finally(()=>setLoading(false))},[]);
+ const start=async()=>{setBusy(true);try{setState(await api({action:'start'}));setNotice('Private database-backed demo ready.')}catch(e){setNotice(e.message)}finally{setBusy(false)}};
+ const persistPending=op=>{try{if(op)sessionStorage.setItem(key,JSON.stringify(op));else sessionStorage.removeItem(key)}catch{}setPending(op)};
+ const execute=async op=>{if(op.sessionTag!==state.sessionTag){persistPending(null);setNotice('Unconfirmed action belonged to a different session; not retried.');return;}setBusy(true);persistPending(op);try{setState(await api(op));persistPending(null);setNotice(op.action==='reset'?'Demo reset.':'Simulated '+op.side+' recorded. No actual transaction.')}catch(e){if(e.status&&e.status<500){persistPending(null);if(e.status===401)setState(null)}setNotice(e.message)}finally{setBusy(false)}};
+ const action=side=>execute({action:'order',sessionTag:state.sessionTag,key:crypto.randomUUID(),symbol,quantity:Number(qty),side});
+ if(!state)return <main style={{maxWidth:760,margin:'auto',padding:24,fontFamily:'system-ui'}}><a href="/">Paper Portfolio</a><h2>Private simulated portfolio</h2><p>Fictional data only. Your portfolio is stored in a database under an anonymous private session; no brokerage account or real money. If the database is unavailable, no local substitute is used.</p><p role="status">{loading?'Connecting to database…':notice}</p><button disabled={loading||busy} onClick={start}>Start or resume private demo</button></main>;
+ const quotes=state.quotes,value=Object.entries(state.holdings).reduce((n,[s,h])=>n+quotes[s]*h.quantity,0);
+ return <main style={{maxWidth:1050,margin:'auto',padding:24,fontFamily:'system-ui',color:'#27354b'}}>
+ <header style={{borderBottom:'1px solid #ddd',paddingBottom:14}}><a href="/">Paper Portfolio</a><h2>Virtual trading dashboard</h2><p><strong>DEMO ONLY:</strong> fictional symbols and fixed example prices. No real trading, account credentials, deposits or withdrawals. Not affiliated with any broker.</p></header>
+ <section style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(200px,1fr))',gap:12,margin:'20px 0'}}>{[['Virtual cash',money(state.cash)],['Holding value',money(value)],['Virtual equity',money(state.cash+value)]].map(([k,v])=><article key={k} style={{border:'1px solid #ddd',padding:14}}><p>{k}</p><h3>{v}</h3></article>)}</section>
+ <section style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(260px,1fr))',gap:22}}>
+ <article><h3>Example watchlist</h3><table style={{width:'100%'}}><tbody>{Object.entries(quotes).map(([s,p])=><tr key={s}><td><button onClick={()=>setSymbol(s)}>{s}</button></td><td>{money(p)}</td></tr>)}</tbody></table></article>
+ <article><h3>Simulate order</h3><label>Symbol <select value={symbol} onChange={e=>setSymbol(e.target.value)}>{Object.keys(quotes).map(s=><option key={s}>{s}</option>)}</select></label><br/><label>Quantity <input type="number" min="1" max="10000" step="1" value={qty} onChange={e=>setQty(e.target.value)}/></label><p>Example price: {money(quotes[symbol])}</p><button disabled={busy||!!pending} onClick={()=>action('BUY')}>Simulate buy</button> <button disabled={busy||!!pending} onClick={()=>action('SELL')}>Simulate sell</button><p role="status">{busy?'Saving to database…':notice}</p>{pending&&<button disabled={busy} onClick={()=>execute(pending)}>Retry unconfirmed action</button>}</article></section>
+ <nav style={{margin:'20px 0'}}>{['Holdings','Orders','Funds'].map(v=><button key={v} onClick={()=>setView(v)} disabled={v===view}>{v}</button>)}</nav>
+ {view==='Holdings'&&<section><h3>Virtual holdings</h3>{Object.keys(state.holdings).length===0?<p>No holdings yet. Simulate a buy to begin.</p>:<table style={{width:'100%'}}><thead><tr><th>Symbol</th><th>Quantity</th><th>Average cost</th><th>Value</th></tr></thead><tbody>{Object.entries(state.holdings).map(([s,h])=><tr key={s}><td>{s}</td><td>{h.quantity}</td><td>{money(h.avg)}</td><td>{money(quotes[s]*h.quantity)}</td></tr>)}</tbody></table>}</section>}
+ {view==='Orders'&&<section><h3>Simulated order history</h3><ul>{state.orders.map((o,i)=><li key={i}>{o.side} {o.quantity} {o.symbol} at {money(o.price)}</li>)}</ul></section>}
+ {view==='Funds'&&<section><h3>Virtual funds</h3><p>{money(state.cash)} remaining. No real deposits or withdrawals.</p></section>}
+ <footer style={{marginTop:30}}><button disabled={busy||!!pending} onClick={()=>{if(window.confirm('Reset only your private fictional portfolio?'))execute({action:'reset',sessionTag:state.sessionTag,key:crypto.randomUUID()});}}>Reset simulated data</button> <small>Saved to the private demo database. Session expires after 30 days. No real account or payment.</small></footer></main>;
+}
+createRoot(document.getElementById('root')).render(<App/>);

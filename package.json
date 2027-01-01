@@ -1,1 +1,14 @@
-{"name":"paper-portfolio-demo","private":true,"scripts":{"build":"node demo/build.cjs","test":"node --test demo/portfolio.test.cjs"},"engines":{"node":"22.x"}}
+{
+  "name": "paper-portfolio-demo",
+  "private": true,
+  "scripts": {
+    "build": "node demo/build.cjs",
+    "test": "node --test demo/portfolio.test.cjs demo/server.test.cjs"
+  },
+  "engines": {
+    "node": "22.x"
+  },
+  "dependencies": {
+    "mongodb": "^6.22.0"
+  }
+}

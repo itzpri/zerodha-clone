@@ -1,0 +1,1 @@
+{"framework":null,"buildCommand":"npm run build","outputDirectory":"dist","routes":[{"handle":"filesystem"},{"src":"/dashboard(?:/.*)?","dest":"/dashboard/index.html"},{"src":"/(?:signup|login|about|product|pricing|support)","dest":"/index.html"}]}

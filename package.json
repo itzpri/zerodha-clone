@@ -1,0 +1,1 @@
+{"name":"paper-portfolio-demo","private":true,"scripts":{"build":"node demo/build.cjs","test":"node --test demo/portfolio.test.cjs"},"engines":{"node":"22.x"}}

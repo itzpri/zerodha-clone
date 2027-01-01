@@ -7,22 +7,22 @@ const bcrypt = require("bcryptjs");
 module.exports.Signup = async (req, res, next) => {
   try {
     const { email, password, username, createdAt } = req.body;
-    const existingUser = await User.findOne({ email });
+    if(typeof email!=="string" || typeof username!=="string" || typeof password!=="string" || password.length<12 || password.length>72) return res.status(400).json({success:false,message:"Invalid demo account fields"});
+    const existingUser = await User.findOne({ email:email.trim().toLowerCase() });
     if (existingUser) {
       return res.json({ message: "User already exists" });
     }
-    const user = await User.create({ email, password, username, createdAt });
+    const user = await User.create({ email:email.trim().toLowerCase(), password, username:username.trim() });
     const token = createSecretToken(user._id);
     res.cookie("token", token, {
-      withCredentials: true,
-      httpOnly: false,
+      httpOnly:true, secure:process.env.NODE_ENV==="production", sameSite:"lax", path:"/", maxAge:3*24*60*60*1000,
     });
     res
       .status(201)
       .json({ message: "User signed in successfully", success: true });
-    next();
+    return;
   } catch (error) {
-    console.error(error);
+    return res.status(500).json({success:false,message:"Demo account creation failed"});
   }
 };
 
@@ -33,14 +33,14 @@ module.exports.Login = async (req, res) => {
     try {
         const { email, password } = req.body;
 
-        if (!email || !password) {
+        if (typeof email!=="string" || typeof password!=="string" || !email || !password) {
             return res.status(400).json({
                 success: false,
                 message: "All fields are required"
             });
         }
 
-        const user = await User.findOne({ email });
+        const user = await User.findOne({email:email.trim().toLowerCase()});
 
         if (!user) {
             return res.status(401).json({
@@ -62,7 +62,7 @@ module.exports.Login = async (req, res) => {
 
         res.cookie("token", token, {
             httpOnly: true,
-             secure: false,
+             secure: process.env.NODE_ENV==="production",
             sameSite: "lax"
         });
 

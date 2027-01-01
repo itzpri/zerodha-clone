@@ -13,7 +13,7 @@ module.exports.userVerification = async (req, res, next) => {
             });
         }
 
-        const decoded = jwt.verify(token, process.env.TOKEN_KEY);
+        const decoded = jwt.verify(token, process.env.TOKEN_KEY, {algorithms:["HS256"]});
 
         const user = await User.findById(decoded.id);
 
@@ -26,7 +26,7 @@ module.exports.userVerification = async (req, res, next) => {
 
         // User ki ID request mein store karo
         req.userId = user._id;
-        console.log("Logged in user ID:", req.userId.toString());
+
 
         next();
 

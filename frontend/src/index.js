@@ -1,38 +1,5 @@
 import React from "react";
-import ReactDOM from "react-dom/client";
+import {createRoot} from "react-dom/client";
 import "./index.css";
-import {BrowserRouter,Routes,Route} from "react-router-dom";
-import 'react-toastify/dist/ReactToastify.css';
-import {
-    ToastContainer
-} from "react-toastify";
-import HomePage from "./landing_page/home/HomePage";
-import Signup from "./landing_page/signup/Signup";
-import Login from "./landing_page/login/Login";
-import AboutPage from "./landing_page/about/AboutPage";
-import ProductPage from "./landing_page/products/ProductPage";
-import PricingPage from "./landing_page/pricing/PricingPage";
-import SupportPage from "./landing_page/support/SupportPage";
-import Navbar from './landing_page/Navbar';
-import Footer from './landing_page/Footer';
-import NotFound from "./landing_page/NotFound";
-const root = ReactDOM.createRoot(document.getElementById("root"));
-
-root.render(
- <BrowserRouter>
-   <Navbar/>
- <Routes>
-  
-  <Route path="/"  element={<HomePage/>}/>
-  <Route path="/signup"  element={<Signup/>}/>
-  <Route path="/login" element={<Login />} />
-  <Route path="/about"  element={<AboutPage/>}/>
-  <Route path="/product"  element={<ProductPage/>}/>
-  <Route path="/pricing"  element={<PricingPage/>}/>
-  <Route path="/support"  element={<SupportPage/>}/>
-  <Route path="*"  element={<NotFound/>}/>
- </Routes>
-  <Footer/>
-     <ToastContainer position="top-right" autoClose={3000} />
-</BrowserRouter>
-);
+function Demo(){return <main style={{maxWidth:900,margin:'auto',padding:'56px 24px',fontFamily:'system-ui',color:'#253344'}}><p style={{fontWeight:700,color:'#3475bd'}}>PAPER PORTFOLIO · EDUCATIONAL PROJECT</p><h1>Practice investing without real money.</h1><p>An independently created interface demo inspired by trading dashboards. Not affiliated with Zerodha or any broker. No live prices, real orders, deposits, credentials or financial advice.</p><a href="/dashboard/" style={{display:'inline-block',padding:'12px 24px',background:'#3475bd',color:'white',borderRadius:5,textDecoration:'none'}}>Open simulated dashboard</a><p style={{marginTop:30}}>Your fictional portfolio is stored only in this browser. It is not a brokerage account.</p></main>}
+createRoot(document.getElementById('root')).render(<Demo/>);

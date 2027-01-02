@@ -9,6 +9,10 @@ for(const dir of ['frontend','dashboard']){
 fs.mkdirSync('dist',{recursive:true});
 fs.copyFileSync('frontend/build/index.html','dist/index.html');
 fs.cpSync('frontend/build/static','dist/static',{recursive:true});
+// Copy only existing illustrative assets used by the safe landing site.
+const media=['homeHero.png','largestBroker.svg','ecosystem.png','education.svg','kite.png','console.png','coin.png','signup.png'];
+fs.mkdirSync('dist/media/images',{recursive:true});
+for(const file of media)fs.copyFileSync(`frontend/build/media/images/${file}`,`dist/media/images/${file}`);
 fs.mkdirSync('dist/dashboard',{recursive:true});
 fs.copyFileSync('dashboard/build/index.html','dist/dashboard/index.html');
 fs.cpSync('dashboard/build/static','dist/dashboard/static',{recursive:true});
